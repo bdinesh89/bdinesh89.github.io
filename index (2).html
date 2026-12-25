@@ -1,0 +1,107 @@
+<!doctype html><html lang="ta"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>தமிழ் நாட்காட்டி</title><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#ffffff">
+<style>
+:root{color-scheme:light;--bg:#fff;--fg:#3a2e14;--gold:#b8901f;--lite:#f6e7b4;--line:#e9d9a6}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font-family:"Noto Serif Tamil","Noto Sans Tamil",serif}
+header{margin:10px;padding:16px;text-align:center;border:2px solid var(--gold);outline:1px solid var(--gold);outline-offset:4px;border-radius:90px 90px 14px 14px;background:linear-gradient(#fffdf5,var(--lite));color:#6d5310}
+header b{font-size:3.6rem;display:block;line-height:1.2}main{padding:10px}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:14px 8px}
+.tiles a{color:var(--fg);text-decoration:none;text-align:center;font-size:.8rem;font-weight:700}
+.tiles span{display:grid;place-items:center;width:68px;height:68px;margin:0 auto 6px;font-size:1.8rem;border-radius:50%;background:#fff;border:2px solid var(--gold);box-shadow:0 0 0 4px var(--lite),0 4px 10px #b8901f55}
+button,select{font:inherit;background:#fff;color:var(--fg);border:1px solid var(--gold);border-radius:20px;padding:7px 12px;max-width:100%}
+.card{border:1px solid var(--line);border-left:5px solid var(--gold);border-radius:12px;padding:12px;margin:10px 0;background:#fffdf7;box-shadow:0 2px 8px #b8901f22}
+#grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;text-align:center}#grid button{padding:5px 0;border-radius:10px;border-color:var(--line)}
+#grid small{display:block;color:#8a6a0f}#grid .v{background:var(--lite)}#grid .sel{outline:3px solid var(--gold)}
+a{color:inherit}
+</style></head><body>
+<header id="head"></header><main id="main"></main>
+<script src="calc.js"></script><script>
+const $=id=>document.getElementById(id),DAY=864e5;
+const WD="ஞாயிறு திங்கள் செவ்வாய் புதன் வியாழன் வெள்ளி சனி".split(" ");
+// lat, lon, timezone
+const CITY={"சென்னை":[13.08,80.27,"Asia/Kolkata"],"மதுரை":[9.93,78.12,"Asia/Kolkata"],"கொழும்பு":[6.93,79.86,"Asia/Colombo"],"ரியாத்":[24.71,46.68,"Asia/Riyadh"],"துபாய்":[25.2,55.27,"Asia/Dubai"],"சிங்கப்பூர்":[1.35,103.82,"Asia/Singapore"],"கோலாலம்பூர்":[3.14,101.69,"Asia/Kuala_Lumpur"],"லண்டன்":[51.51,-.13,"Europe/London"],"டொராண்டோ":[43.65,-79.38,"America/Toronto"]};
+const KURAL=[["அகர முதல எழுத்தெல்லாம் ஆதி<br>பகவன் முதற்றே உலகு","எழுத்துகளுக்கு அகரம் முதல்; உலகுக்கு இறைவன் முதல்."],["கற்க கசடறக் கற்பவை கற்றபின்<br>நிற்க அதற்குத் தக","பிழையின்றிக் கற்று, கற்றபடி நட."],["இனிய உளவாக இன்னாத கூறல்<br>கனியிருப்பக் காய்கவர்ந் தற்று","இனிய சொல் இருக்கக் கடுஞ்சொல் பேசாதே."],["எப்பொருள் யார்யார்வாய்க் கேட்பினும் அப்பொருள்<br>மெய்ப்பொருள் காண்ப தறிவு","யார் சொன்னாலும் உண்மையை ஆராய்வதே அறிவு."],["செயற்கரிய செய்வார் பெரியர் சிறியர்<br>செயற்கரிய செய்கலா தார்","அரிய செயல்களைச் செய்பவரே பெரியோர்."],["அன்பும் அறனும் உடைத்தாயின் இல்வாழ்க்கை<br>பண்பும் பயனும் அது","அன்பும் அறமும் உள்ள இல்லறமே சிறந்தது."],["முயற்சி திருவினை ஆக்கும் முயற்றின்மை<br>இன்மை புகுத்தி விடும்","முயற்சி செல்வம் தரும்; சோம்பல் வறுமை தரும்."]];
+let city="சென்னை";
+let sel=new Date(),basis="in",rasi=0;
+try{const g=JSON.parse(localStorage.geo||"null");if(g)CITY["என் இருப்பிடம்"]=g;if(CITY[localStorage.city])city=localStorage.city;basis=localStorage.basis||"in";rasi=+localStorage.rasi||0}catch(e){}
+const save=(k,v)=>{try{localStorage[k]=v}catch(e){}};
+AT=(y,m,d,h)=>{if(basis!=="city")return IST(y,m,d,h);const s=sunTimes(new Date(y,m,d));return s.rise+(h-6)/12*(s.set-s.rise)};
+const basisText=()=>basis==="city"?city+" சூரிய உதய நேரப்படி":"காலை 6 IST";
+const RASI="மேஷம் ரிஷபம் மிதுனம் கடகம் சிம்மம் கன்னி துலாம் விருச்சிகம் தனுசு மகரம் கும்பம் மீனம்".split(" ");
+// by moon's position counted from the person's rasi
+const PALAN=["மனநிறைவான நாள். உடல்நலம், உணவில் மகிழ்ச்சி.","செலவில் கவனம். பேச்சில் நிதானம் தேவை.","தைரியம் கூடும். முயற்சிகள் கைகூடும்.","அலைச்சல் இருக்கலாம். ஓய்வு எடுங்கள்.","குழப்பம் தவிர்த்து நிதானமாக முடிவெடுங்கள்.","தடைகள் விலகும். வேலையில் முன்னேற்றம்.","நண்பர்கள், குடும்பத்தால் மகிழ்ச்சி.","சந்திராஷ்டமம்: புதிய முயற்சிகளைத் தள்ளிவையுங்கள்; பொறுமை தேவை.","சிறு தாமதங்கள் வரலாம். வழிபாடு மன அமைதி தரும்.","தொழிலில் நல்ல பலன். பாராட்டு கிடைக்கலாம்.","ஆதாயமான நாள். விருப்பங்கள் நிறைவேறும்.","செலவுகள் கூடலாம். திட்டமிட்டுச் செயல்படுங்கள்."];
+// Tamil Nadu G.O.(Ms) No.613, holidays for 2027 (month.day)
+const HOL="1.1 ஆங்கிலப் புத்தாண்டு|1.15 பொங்கல்|1.16 திருவள்ளுவர் தினம்|1.17 உழவர் திருநாள்|1.22 தைப்பூசம்|1.26 குடியரசு தினம்|3.10 ரமலான்|3.26 புனித வெள்ளி|4.1 வங்கிக் கணக்கு முடிப்பு (வங்கிகள் மட்டும்)|4.7 தெலுங்கு வருடப் பிறப்பு|4.14 தமிழ்ப் புத்தாண்டு, அம்பேத்கர் ஜெயந்தி|4.19 மகாவீர் ஜெயந்தி|5.1 மே தினம்|5.17 பக்ரீத்|6.15 முஹர்ரம்|8.15 சுதந்திர தினம், மிலாது நபி|8.25 கிருஷ்ண ஜெயந்தி|9.4 விநாயகர் சதுர்த்தி|10.2 காந்தி ஜெயந்தி|10.8 ஆயுத பூஜை|10.9 விஜயதசமி|10.28 தீபாவளி|12.25 கிறிஸ்துமஸ்".split("|").map(s=>{const i=s.indexOf(" "),[m,d]=s.slice(0,i).split(".");return[new Date(2027,m-1,+d,12),s.slice(i+1)]});
+// Gowri daytime order, Sunday first
+const GN={U:"உத்தி",A:"அமுதம்",R:"ரோகம்",L:"லாபம்",D:"தனம்",S:"சுகம்",C:"சோரம்",V:"விஷம்"};
+const GOWRI="UARLDSCV AVRLDSCU RLDSCUVA LDSCVUAR DSCUAVRL SCUVARLD CUVARLDS".split(" ");
+const at=(x,h)=>AT(x.getFullYear(),x.getMonth(),x.getDate(),h);
+const tithi=ms=>{const d=days(ms);return Math.floor(norm(moon(d)-sun(d))/12)};
+const star=ms=>{const d=days(ms);return Math.floor(norm(moon(d)-aya(d))/(360/27))};
+const tam=x=>tamil(x.getFullYear(),x.getMonth(),x.getDate());
+const fmt=x=>x.toLocaleDateString("ta-IN",{day:"numeric",month:"long",year:"numeric",weekday:"long"});
+function sunTimes(x){const[la,lo,tz]=CITY[city];
+ const noon=Date.UTC(x.getFullYear(),x.getMonth(),x.getDate(),12)-lo/15*36e5,d=days(noon),L=sun(d)*R,e=23.439*R;
+ const dec=Math.asin(Math.sin(e)*Math.sin(L)),ra=Math.atan2(Math.cos(e)*Math.sin(L),Math.cos(L))/R;
+ let eq=norm(280.459+.98564736*d-ra);if(eq>180)eq-=360;
+ const H=Math.acos((Math.sin(-.833*R)-Math.sin(la*R)*Math.sin(dec))/(Math.cos(la*R)*Math.cos(dec)))/R,n=noon-eq*24e4;
+ return{rise:n-H*24e4,set:n+H*24e4,tz}}
+const clock=(ms,tz)=>new Intl.DateTimeFormat("en-GB",{hour:"numeric",minute:"2-digit",hour12:true,timeZone:tz}).format(ms);
+function vratham(x){const a=tithi(at(x,6)),r=[];
+ if(a===29)r.push("அமாவாசை");if(a===14)r.push("பௌர்ணமி");if(a===10||a===25)r.push("ஏகாதசி");
+ const e=tithi(at(x,18));if(e===12||e===27)r.push("பிரதோஷம்");if(a===5)r.push("சஷ்டி");
+ if(tithi(at(x,21))===18)r.push("சங்கடஹர சதுர்த்தி");if(star(at(x,6))===2)r.push("கிருத்திகை");return r}
+function festival(x){const t=tam(x),k=t.month+t.day,s=STARS[star(at(x,t.month==="கார்த்திகை"?18:6))];
+ return{"தை1":"பொங்கல்","சித்திரை1":"தமிழ்ப் புத்தாண்டு","ஆடி18":"ஆடிப்பெருக்கு"}[k]||{"தைபூசம்":"தைப்பூசம்","கார்த்திகைகார்த்திகை":"கார்த்திகை தீபம்","பங்குனிஉத்திரம்":"பங்குனி உத்திரம்"}[t.month+s]}
+function upcoming(n,fn){const out=[],x=new Date();x.setHours(12,0,0,0);for(let i=0;i<n;i++){const v=fn(x);if(v&&v.length)out.push([new Date(x),v]);x.setDate(x.getDate()+1)}return out}
+const card=h=>"<div class=card>"+h+"</div>";
+const list=a=>a.map(([d,v])=>card("<b>"+[].concat(v).join(", ")+"</b><br>"+fmt(d))).join("");
+const options=(a,s)=>a.map((v,i)=>"<option value="+i+(i===s?" selected":"")+">"+v+"</option>").join("");
+const gcal=(d,title)=>{const f=x=>""+x.getFullYear()+String(x.getMonth()+1).padStart(2,0)+String(x.getDate()).padStart(2,0);return"https://calendar.google.com/calendar/render?action=TEMPLATE&text="+encodeURIComponent(title)+"&dates="+f(d)+"/"+f(new Date(d.getTime()+DAY))};
+function finder(isThithi){
+ const names=isThithi?Array.from({length:30},(_,i)=>i===14?"பௌர்ணமி":i===29?"அமாவாசை":(i<15?"வளர்பிறை ":"தேய்பிறை ")+"பிரதமை துவிதியை திருதியை சதுர்த்தி பஞ்சமி சஷ்டி சப்தமி அஷ்டமி நவமி தசமி ஏகாதசி துவாதசி திரயோதசி சதுர்த்தசி".split(" ")[i%15]):STARS;
+ $("main").innerHTML="<p>"+(isThithi?"மறைந்தவரின் தமிழ் மாதம், திதி":"உங்கள் பிறந்த தமிழ் மாதம், நட்சத்திரம்")+"</p><select id=fm>"+options(MONTHS)+"</select> <select id=fs>"+options(names)+"</select> <button id=go>தேடு</button><div id=out></div>";
+ $("go").onclick=()=>{const m=MONTHS[$("fm").value],n=+$("fs").value;
+  const hit=upcoming(420,x=>tam(x).month===m&&(isThithi?tithi(at(x,14)):star(at(x,6)))===n?"ok":null)[0];
+  $("out").innerHTML=hit?card("<b>"+fmt(hit[0])+"</b><br><a target=_blank href='"+gcal(hit[0],isThithi?"திதி":"நட்சத்திரப் பிறந்தநாள்")+"'>📅 Google Calendar-ல் சேர்</a>"):card("இந்த முறையில் நாள் கிடைக்கவில்லை. பஞ்சாங்கத்தைப் பார்க்கவும்.")}}
+function share(){const t=tam(new Date()),c=document.createElement("canvas");c.width=c.height=1080;const g=c.getContext("2d"),w=(s,y,z)=>{g.font="bold "+z+"px sans-serif";g.fillText(s,540,y,980)};
+ g.fillStyle="#fffdf5";g.fillRect(0,0,1080,1080);g.strokeStyle="#b8901f";g.lineWidth=24;g.strokeRect(40,40,1000,1000);g.textAlign="center";g.fillStyle="#6d5310";
+ w(t.year+" வருடம்",200,60);w(t.month,310,90);w(t.day,640,330);w(fmt(new Date()),780,46);w(t.tithi+" • "+t.star,880,48);w("bdinesh89.github.io",980,34);
+ c.toBlob(async b=>{const f=new File([b],"tamil-date.png",{type:"image/png"});
+  if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f]})}catch(e){}}else{const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=f.name;a.click()}})}
+const PAGES={
+rasi(){const now=Date.now(),mr=Math.floor(norm(moon(days(now))-aya(days(now)))/30),n=(mr-rasi+12)%12;
+ $("main").innerHTML="<p>உங்கள் ராசி: <select id=rs>"+options(RASI,rasi)+"</select></p>"+card("<b>"+fmt(new Date())+"</b><p>"+PALAN[n]+"</p>சந்திரன்: "+RASI[mr])+"<p><small>சந்திரன் நிலையை வைத்த பொதுப் பலன். தனிப்பட்ட ஜாதகப் பலன் அல்ல.</small></p>";
+ $("rs").onchange=e=>{rasi=+e.target.value;save("rasi",rasi);PAGES.rasi()}},
+holiday(){const t=new Date().setHours(0,0,0,0);$("main").innerHTML="<p>தமிழ்நாடு அரசு விடுமுறை 2027 (G.O. 613). பிறை சார்ந்த நாட்கள் மாறலாம்.</p>"+list(HOL.filter(a=>a[0]>=t))},
+gowri(){const x=new Date(),s=sunTimes(x),len=(s.set-s.rise)/8;
+ $("main").innerHTML="<p>இன்றைய பகல் கௌரி ("+city+")</p>"+[...GOWRI[x.getDay()]].map((c,i)=>card(clock(s.rise+len*i,s.tz)+" – "+clock(s.rise+len*(i+1),s.tz)+" : <b>"+GN[c]+"</b> "+("RCV".includes(c)?"❌":"✅"))).join("")},
+day(){const t=tam(sel),s=sunTimes(sel),w=sel.getDay(),len=s.set-s.rise,part=k=>clock(s.rise+len*(k-1)/8,s.tz)+" – "+clock(s.rise+len*k/8,s.tz);
+ $("main").innerHTML=card(fmt(sel)+"<br><b>"+t.month+" "+t.day+", "+t.year+"</b>")+card("திதி: "+t.tithi+"<br>நட்சத்திரம்: "+t.star+"<br><small>("+basisText()+")</small>")+card("சூரிய உதயம்: "+clock(s.rise,s.tz)+"<br>அஸ்தமனம்: "+clock(s.set,s.tz)+"<br>ராகு காலம்: "+part([8,2,7,5,6,4,3][w])+"<br>எமகண்டம்: "+part([5,4,3,2,1,7,6][w]))+"<button id=sh>📤 WhatsApp-ல் பகிர் (இன்று)</button>";$("sh").onclick=share},
+month(){const y=sel.getFullYear(),m=sel.getMonth();
+ $("main").innerHTML="<p><button id=p>‹</button> <b>"+sel.toLocaleDateString("ta-IN",{month:"long",year:"numeric"})+"</b> <button id=n>›</button></p><div id=grid>"+"ஞா தி செ பு வி வெ ச".split(" ").map(d=>"<div>"+d+"</div>").join("")+"<div></div>".repeat(new Date(y,m,1).getDay())+"</div><p>வெளிர் தங்க நிறம் = விரத நாள்</p><div id=out></div>";
+ for(let d=1;d<=new Date(y,m+1,0).getDate();d++){const x=new Date(y,m,d,12),v=vratham(x),b=document.createElement("button");b.innerHTML=d+"<small>"+tam(x).day+"</small>";b.className=(v.length?"v":"")+(d===sel.getDate()?" sel":"");b.onclick=()=>{sel=x;PAGES.month()};$("grid").appendChild(b)}
+ $("out").innerHTML=card(fmt(sel)+"<br>"+(vratham(sel).join(", ")||"விரதம் இல்லை")+"<br><a href=#day>முழு விவரம் ›</a>");
+ $("p").onclick=()=>{sel=new Date(y,m-1,1,12);PAGES.month()};$("n").onclick=()=>{sel=new Date(y,m+1,1,12);PAGES.month()}},
+viratham(){$("main").innerHTML=list(upcoming(45,vratham))},
+festival(){const t=new Date().setHours(0,0,0,0),all=upcoming(380,festival);
+ for(const[d,v]of HOL)if(d>=t&&!all.some(a=>a[0].toDateString()===d.toDateString()))all.push([d,v]);
+ $("main").innerHTML=list(all.sort((a,b)=>a[0]-b[0]))},
+hora(){const x=new Date(),s=sunTimes(x),len=(s.set-s.rise)/12,L="சூரியன் சுக்கிரன் புதன் சந்திரன் சனி குரு செவ்வாய்".split(" "),k=[0,3,6,2,5,1,4][x.getDay()];
+ $("main").innerHTML="<p>இன்றைய பகல் ஹோரை ("+city+")</p>"+Array.from({length:12},(_,i)=>{const p=(k+i)%7;return card(clock(s.rise+len*i,s.tz)+" – "+clock(s.rise+len*(i+1),s.tz)+" : <b>"+L[p]+"</b>"+([1,2,3,5].includes(p)?" ✅ சுபம்":""))}).join("")},
+birthday(){finder(false)},
+thithi(){finder(true)},
+kural(){const k=KURAL[Math.floor(Date.now()/DAY)%KURAL.length];$("main").innerHTML=card("<b>"+k[0]+"</b><p>"+k[1]+"</p>")}
+};
+const MENU=[["rasi","🔯","ராசி பலன்"],["gowri","🕉️","கௌரி பஞ்சாங்கம்"],["holiday","🏖️","அரசு விடுமுறை"],["day","📆","நாள்காட்டி"],["month","🗓️","மாதகாட்டி"],["viratham","🪔","விரத நாட்கள்"],["festival","🎉","பண்டிகைகள்"],["hora","⏳","சுப ஹோரை"],["birthday","⭐","நட்சத்திரப் பிறந்தநாள்"],["thithi","🙏","திதி கண்டறி"],["kural","📜","தினம் ஒரு குறள்"]];
+function route(){const k=location.hash.slice(1),t=tam(new Date());
+ if(PAGES[k]){$("head").innerHTML="<a href=#>‹ முகப்பு</a><br>"+MENU.find(a=>a[0]===k)[2];PAGES[k]()}
+ else{$("head").innerHTML=t.year+" • "+t.month+"<b>"+t.day+"</b>"+WD[new Date().getDay()];
+  $("main").innerHTML="<p>📍 ஊர்: <select id=city>"+Object.keys(CITY).map(c=>"<option"+(c===city?" selected":"")+">"+c+"</option>").join("")+"</select> <button id=loc>என் இருப்பிடம்</button></p><p>தமிழ் தேதி, திதி, நட்சத்திரம்: <select id=basis><option value=in>இந்திய நேரம்</option><option value=city>தேர்ந்த ஊர் நேரம்</option></select></p><div class=tiles>"+MENU.map(a=>"<a href=#"+a[0]+"><span>"+a[1]+"</span>"+a[2]+"</a>").join("")+"</div>";
+  $("basis").value=basis;$("basis").onchange=e=>{basis=e.target.value;save("basis",basis);route()};
+  $("city").onchange=e=>{city=e.target.value;save("city",city);route()};
+  $("loc").onclick=()=>navigator.geolocation.getCurrentPosition(p=>{const g=[p.coords.latitude,p.coords.longitude,Intl.DateTimeFormat().resolvedOptions().timeZone];city="என் இருப்பிடம்";CITY[city]=g;save("geo",JSON.stringify(g));save("city",city);route()},()=>alert("இருப்பிடம் கிடைக்கவில்லை. அனுமதியைச் சரிபார்க்கவும்."))}
+ scrollTo(0,0)}
+addEventListener("hashchange",route);route();
+if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js");
+</script></body></html>
